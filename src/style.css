@@ -242,3 +242,19 @@ body.menu #overlay { padding-bottom: 20vh; gap: 20px; }
 #boss { padding: 4px 6px; }
 .fx { background: none; border: 0; box-shadow: none; padding: 2px 0; text-shadow: var(--u) var(--u) 0 var(--ink); }
 .fx i, #pips i, #boss-bar i { box-shadow: var(--u) var(--u) 0 var(--ink); }
+
+/* Lien de retour : discret, en bas, seulement hors du jeu (titre, pause, game over) */
+#home {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  padding: 8px 10px;
+  font-size: 8px;
+  color: var(--grey);
+  text-decoration: none;
+  text-shadow: var(--u) var(--u) 0 var(--ink);
+  visibility: hidden;
+}
+body.menu #home, body.paused #home { visibility: visible; }
+#home:hover, #home:focus-visible { color: var(--white); }

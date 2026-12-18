@@ -3,8 +3,17 @@
 A brick breaker lost in space, built with [three.js](https://threejs.org). It is made to be the game on your
 "page not found" page: the whole thing builds into a single `404.html` file.
 
+![The title screen: a giant 404 floating in space](docs/title.jpg)
+
 Chunky pixels, an 8-bit soundtrack synthesised in the browser, and a camera that drops from a top-down view to
 almost ground level as the stages go by.
+
+| | |
+| :-: | :-: |
+| ![Stage 1, seen from above](docs/stage-01.jpg) | ![Stage 5, almost at ground level](docs/stage-05.jpg) |
+| Stage 1 starts with a classic top-down view | By stage 5 the camera is skimming the track |
+| ![The first boss](docs/boss.jpg) | |
+| Two bosses stand in the way | |
 
 ## Play
 
@@ -41,6 +50,9 @@ Drop the file where your host expects the error page:
 - **GitHub Pages, Netlify, Cloudflare Pages, Vercel (static)**: put `404.html` at the root of the published folder.
 - **nginx**: `error_page 404 /404.html;`
 - **Apache**: `ErrorDocument 404 /404.html`
+
+The title, pause and game over screens show a `< BACK TO HOME` link pointing to `/`. Change its `href` in
+`index.html` if your home page lives elsewhere.
 
 ## Project layout
 

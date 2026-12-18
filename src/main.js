@@ -603,6 +603,8 @@ function updateWave() {
 function showMute() { ui.mute.classList.toggle('off', sound.muted); ui.mute.setAttribute('aria-pressed', String(!sound.muted)); }
 function toggleMute() { sound.toggleMute(); showMute(); }
 showMute();
+// le lien de retour ne doit pas lancer la partie
+$('home').addEventListener('pointerdown', (e) => e.stopPropagation());
 ui.mute.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); toggleMute(); });
 
 // ---- niveaux ------------------------------------------------------------------
@@ -1383,6 +1385,7 @@ function action() {
 function togglePause(force) {
   if (state.mode !== 'play') return;
   state.paused = force ?? !state.paused;
+  document.body.classList.toggle('paused', state.paused);
   if (state.paused) { sound.suspend(); message('PAUSE', '', 'CLICK OR SPACE TO RESUME'); }
   else { sound.resume(); message('', '', balls.some((b) => b.stuck) ? 'CLICK OR SPACE TO LAUNCH' : ''); }
 }
