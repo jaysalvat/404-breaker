@@ -1,0 +1,227 @@
+/* Palette Sweetie 16 */
+:root {
+  --ink: #1a1c2c;
+  --plum: #5d275d;
+  --red: #b13e53;
+  --orange: #ef7d57;
+  --yellow: #ffcd75;
+  --lime: #a7f070;
+  --green: #38b764;
+  --blue: #3b5dc9;
+  --sky: #41a6f6;
+  --cyan: #73eff7;
+  --white: #f4f4f4;
+  --grey: #94b0c2;
+  --slate: #566c86;
+  --u: 3px;                /* l'épaisseur d'un « pixel » d'interface */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--white);
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1;
+  -webkit-font-smoothing: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  cursor: none;
+}
+body.menu #game { cursor: pointer; }
+
+/* Lignes de balayage et vignette d'écran cathodique */
+#crt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, .13) 2px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, .42) 100%);
+}
+
+/* Panneaux façon boîte de dialogue de console */
+.panel {
+  background: var(--ink);
+  border: var(--u) solid var(--white);
+  box-shadow: 0 var(--u) 0 #000, inset 0 0 0 var(--u) var(--ink), inset 0 0 0 calc(var(--u) * 2) var(--slate);
+  padding: 14px 16px 12px;
+}
+.panel label { display: block; color: var(--grey); font-size: 8px; margin-bottom: 6px; }
+.panel b { display: block; font-weight: normal; font-size: 16px; margin-bottom: 10px; }
+.panel b:last-child, .panel span:last-child { margin-bottom: 0; }
+
+#hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px; right: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 10px;
+  pointer-events: none;
+}
+#hud .panel { justify-self: start; }
+#hud .panel.center { justify-self: center; text-align: center; min-width: 150px; }
+#hud .panel.right { justify-self: end; display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
+
+#high { color: var(--yellow); }
+#round { color: var(--cyan); }
+#stage-name { display: block; color: var(--yellow); font-size: 8px; }
+
+#lives { display: flex; gap: 4px; align-items: center; }
+#lives svg { width: 21px; height: 18px; fill: var(--red); shape-rendering: crispEdges; }
+
+#mute {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 8px;
+  color: var(--ink);
+  background: var(--lime);
+  border: 0;
+  padding: 7px 6px 6px;
+  box-shadow: 0 var(--u) 0 var(--green);
+  cursor: pointer;
+}
+#mute.off { background: var(--slate); box-shadow: 0 var(--u) 0 #333c57; text-decoration: line-through; }
+
+/* Combo : multiplicateur + quatre crans jusqu'au suivant */
+#combo {
+  position: fixed;
+  right: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  text-align: center;
+  pointer-events: none;
+  transition: opacity .2s steps(3);
+}
+#combo.idle { opacity: .35; }
+#mult { color: var(--yellow); font-size: 24px !important; }
+#mult.pop { animation: pop .18s steps(3); }
+@keyframes pop { from { transform: scale(1.6); color: var(--white); } to { transform: scale(1); } }
+#pips { display: flex; gap: 3px; justify-content: center; }
+#pips i { width: 12px; height: 6px; background: #333c57; }
+#pips i.on { background: var(--lime); }
+
+#effects {
+  position: fixed;
+  left: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 8px;
+  pointer-events: none;
+}
+.fx { width: 108px; background: var(--ink); border: var(--u) solid currentColor; padding: 6px; box-shadow: 0 var(--u) 0 #000; }
+.fx b { display: block; margin-bottom: 5px; font-weight: normal; color: var(--white); }
+.fx i { display: block; height: 6px; background: currentColor; transform-origin: 0 50%; }
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+#title {
+  font-size: clamp(24px, 7.4vw, 72px);
+  line-height: 1.22;
+  color: var(--white);
+  text-shadow: .06em .06em 0 var(--red), .12em .12em 0 var(--plum), .18em .18em 0 var(--ink);
+}
+#title em { font-style: normal; color: var(--yellow); }
+#title small { display: block; font-size: .32em; color: var(--cyan); margin-top: .9em; text-shadow: .12em .12em 0 var(--ink); }
+
+#sub {
+  font-size: clamp(10px, 2vw, 20px);
+  color: var(--ink);
+  background: var(--yellow);
+  padding: .7em 1em .6em;
+  box-shadow: 0 var(--u) 0 var(--orange), 0 calc(var(--u) * 2) 0 #000;
+}
+#sub:empty { display: none; }
+
+#hint { font-size: clamp(8px, 1.3vw, 12px); line-height: 2.2; text-shadow: 2px 2px 0 var(--ink); }
+#hint.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+
+#overlay:has(#title:empty):has(#sub:empty) { justify-content: flex-end; padding-bottom: 24vh; }
+
+@media (max-width: 560px) {
+  .panel { padding: 10px 10px 8px; }
+  .panel b { font-size: 12px; margin-bottom: 8px; }
+  #hud { gap: 6px; left: 8px; right: 8px; }
+  #hud .panel.center { min-width: 0; }
+  #hud .panel.right { flex-direction: column; gap: 8px; padding: 10px; }
+  #lives svg { width: 14px; height: 12px; }
+}
+
+/* Barre de vie du boss, sous les panneaux du haut */
+#boss {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  pointer-events: none;
+}
+#boss[hidden] { display: none; }
+#boss label { margin: 0; color: var(--red); }
+#boss-bar { display: flex; gap: 2px; }
+#boss-bar i { width: 8px; height: 12px; background: #333c57; }
+#boss-bar i.on { background: var(--lime); }
+#boss-bar i.on.rage { background: var(--red); }
+
+/* Sélecteur de niveau dans le panneau STAGE */
+.stage-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.stage-row b { margin: 0; }
+.stage-row button {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 10px;
+  color: var(--ink);
+  background: var(--cyan);
+  border: 0;
+  width: 22px;
+  height: 20px;
+  padding: 1px 0 0;
+  box-shadow: 0 var(--u) 0 var(--blue);
+  cursor: pointer;
+}
+.stage-row button:active { transform: translateY(var(--u)); box-shadow: none; }
+
+/* Compte à rebours avant que la piste tourne */
+#countdown {
+  position: fixed;
+  left: 0; right: 0;
+  top: 30%;
+  text-align: center;
+  font-size: clamp(48px, 14vw, 120px);
+  color: var(--yellow);
+  text-shadow: .06em .06em 0 var(--red), .12em .12em 0 var(--ink);
+  pointer-events: none;
+}
+#countdown.pop { animation: pop .25s steps(4); }
