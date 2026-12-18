@@ -200,7 +200,19 @@ scene.add(planet);
 
 // Terrain : plus de sol, une simple grille holographique suspendue dans le vide
 const FIELD_LEN = DEATH_Z - Z_WALL, FIELD_MID = (DEATH_Z + Z_WALL) / 2;
-const gridMat = new THREE.LineBasicMaterial({ color: C.blue, transparent: true, opacity: 0.3 });
+// Grille discrète : très transparente, avec une lente ondulation de lumière qui remonte la piste
+const gridMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { color: { value: new THREE.Color(C.blue) }, time: { value: 0 } },
+  vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform vec3 color; uniform float time; varying vec3 vW;
+    void main() {
+      float wave = .5 + .5 * sin(vW.z * .32 + time * 1.1 + sin(vW.x * .25 + time * .4));
+      gl_FragColor = vec4(color, .13 + .17 * wave * wave);
+    }`,
+});
+gridMat.color = gridMat.uniforms.color.value;
 {
   const pts = [];
   for (let x = -WALL_X; x <= WALL_X + 0.01; x += WALL_X / 4) pts.push(x, 0, Z_WALL, x, 0, DEATH_Z);
@@ -208,48 +220,6 @@ const gridMat = new THREE.LineBasicMaterial({ color: C.blue, transparent: true, 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   scene.add(new THREE.LineSegments(g, gridMat));
-}
-
-// Lasers discrets sur la grille : un trait de balayage qui remonte la piste, et des impulsions
-// qui filent le long des lignes
-const laserMat = new THREE.LineBasicMaterial({ color: C.white, transparent: true, opacity: 0.55 });
-const laserGeo = new THREE.BufferGeometry();
-laserGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(5 * 6), 3).setUsage(THREE.DynamicDrawUsage));
-const lasers = new THREE.LineSegments(laserGeo, laserMat);
-lasers.frustumCulled = false;
-scene.add(lasers);
-const scan = { z: DEATH_Z, wait: 1 };
-const pulses = Array.from({ length: 4 }, () => ({ wait: Math.random() * 2, along: 'z', line: 0, pos: 0, dir: 1, len: 3 }));
-function updateLasers2(dt) {
-  const a = laserGeo.attributes.position.array;
-  a.fill(0);
-  // balayage : du vaisseau vers le fond, puis une pause
-  if (scan.wait > 0) { scan.wait -= dt; if (scan.wait <= 0) scan.z = DEATH_Z; }
-  else {
-    scan.z -= 22 * dt;
-    if (scan.z < Z_WALL) scan.wait = 2.4;
-    else a.set([-WALL_X, 0.03, scan.z, WALL_X, 0.03, scan.z], 0);
-  }
-  pulses.forEach((p, i) => {
-    if (p.wait > 0) {
-      p.wait -= dt;
-      if (p.wait > 0) return;
-      p.along = Math.random() < 0.6 ? 'z' : 'x';
-      p.dir = Math.random() < 0.5 ? -1 : 1;
-      p.len = rand(1.5, 3.5);
-      // une ligne de la grille au hasard, et le départ à l'un de ses bouts
-      p.line = p.along === 'z' ? -WALL_X + Math.floor(rand(1, 8)) * (WALL_X / 4) : Z_WALL + Math.floor(rand(1, 10)) * (FIELD_LEN / 10);
-      const [lo, hi] = p.along === 'z' ? [Z_WALL, DEATH_Z] : [-WALL_X, WALL_X];
-      p.pos = p.dir > 0 ? lo : hi;
-    }
-    p.pos += p.dir * 30 * dt;
-    const [lo, hi] = p.along === 'z' ? [Z_WALL, DEATH_Z] : [-WALL_X, WALL_X];
-    const tail = clamp(p.pos - p.dir * p.len, lo, hi), head = clamp(p.pos, lo, hi);
-    if (tail === head) { p.wait = rand(0.6, 2.6); return; }
-    a.set(p.along === 'z' ? [p.line, 0.03, tail, p.line, 0.03, head] : [tail, 0.03, p.line, head, 0.03, p.line], (i + 1) * 6);
-  });
-  laserGeo.attributes.position.needsUpdate = true;
-  laserMat.color.copy(gridMat.color).lerp(tmpColor.set(C.white), 0.55);
 }
 
 // Murs : des champs de force translucides tendus entre quatre balises, qui s'illuminent à l'impact
@@ -279,6 +249,7 @@ for (const x of [-WALL_X, WALL_X]) for (const z of [Z_WALL, DEATH_Z]) {
 }
 function wallHit(i) { walls[i].flash = 1; }
 function updateWalls(dt) {
+  gridMat.uniforms.time.value += dt;
   for (const w of walls) {
     w.flash = Math.max(0, w.flash - dt * 3);
     w.pane.material.color.copy(railMat.color);
@@ -1583,7 +1554,6 @@ function frame() {
   state.starScroll += raw * state.starSpeed;
   starMat.uniforms.scroll.value = state.starScroll;
   updateWalls(raw);
-  updateLasers2(raw);
   composer.render();
 }
 
@@ -1593,7 +1563,7 @@ document.body.classList.add('menu');
 loadLevel(0);
 cam.elevTarget = cam.elev = 22;
 refreshHud();
-message('VOXEL<br><em>BREAKER</em><small>8-BIT INVASION · 3D WORLD</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
+message('404<br><em>BREAKER</em><small>PAGE NOT FOUND · LOST IN SPACE</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
 frame();
 
 if (import.meta.env.DEV) {
