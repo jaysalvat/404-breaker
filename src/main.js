@@ -20,6 +20,7 @@ const WALL_X = HALF_W + 1.6;              // murs latéraux en x = ±WALL_X
 const Z_TOP = -13;                         // bord arrière de la première rangée
 const Z_WALL = -14.2;                      // mur du fond
 const PADDLE_Z = 11, DEATH_Z = 14;
+const PADDLE_Z_MIN = Z_WALL + 1, PADDLE_Z_MAX = DEATH_Z - 0.8;      // le vaisseau va partout sur la piste... à ses risques
 const BALL_R = 0.38;
 const PADDLE_W = 3.6;
 
@@ -505,7 +506,7 @@ const balls = [];
 const capsules = [];
 const bolts = [];
 const timers = [];
-const paddleState = { x: 0, target: 0, width: PADDLE_W, mouseNdc: null, stun: 0, vx: 0, flame: 0, nose: 0, noseT: 0 };
+const paddleState = { x: 0, target: 0, width: PADDLE_W, mouseNdc: null, mouseNdcY: null, z: PADDLE_Z, targetZ: PADDLE_Z, stun: 0, vx: 0, flame: 0, nose: 0, noseT: 0 };
 const cam = { elev: 30, elevTarget: 30, yaw: 0, sway: 0, dist: 40, shift: 0, roll: 0, zoom: 1, fitFor: null };
 const colorTargets = { top: new THREE.Color(C.navy), hor: new THREE.Color(C.sky), f1: new THREE.Color(C.blue), f2: new THREE.Color(C.navy), accent: new THREE.Color(C.white) };
 
@@ -716,7 +717,9 @@ function addBall(x, z, vx, vz, stuck = false) {
 
 function serve() {
   state.down = false;
-  addBall(paddleState.x, PADDLE_Z - 0.35 - BALL_R - 0.02, 0, 0, true);
+  paddleState.safe = 1.6;      // le temps de se dégager
+  paddleState.wrecked = false;
+  addBall(paddleState.x, paddleState.z - 0.35 - BALL_R - 0.02, 0, 0, true);
   state.combo = 0; refreshCombo();
 }
 
@@ -801,7 +804,7 @@ function updateBalls(dt) {
     if (b.stuck) {
       b.offset = clamp(b.offset, -pw / 2, pw / 2);
       p.x = clamp(paddleState.x + b.offset, -WALL_X + BALL_R, WALL_X - BALL_R);
-      p.z = PADDLE_Z - 0.35 - BALL_R - 0.02 - noseDepth(p.x - paddleState.x);
+      p.z = paddleState.z - 0.35 - BALL_R - 0.02 - noseDepth(p.x - paddleState.x);
       continue;
     }
 
@@ -826,8 +829,8 @@ function updateBalls(dt) {
       const t = clamp((p.x - paddleState.x) / (pw / 2), -1, 1);
       const lift = noseDepth(p.x - paddleState.x);      // le museau déployé avance en pointe
       const tri = lift > 0;
-      const top = PADDLE_Z - 0.35 - lift;
-      if (b.vz > 0 && p.z + BALL_R >= top && p.z <= PADDLE_Z + 0.4 && Math.abs(p.x - paddleState.x) <= pw / 2 + BALL_R) {
+      const top = paddleState.z - 0.35 - lift;
+      if (b.vz > 0 && p.z + BALL_R >= top && p.z <= paddleState.z + 0.4 && Math.abs(p.x - paddleState.x) <= pw / 2 + BALL_R) {
         // Raquette : l'angle dépend du point d'impact. Museau : ses flancs renvoient toujours de biais.
         const a = tri ? (Math.sign(t) || (Math.random() < 0.5 ? -1 : 1)) * (0.6 + 0.55 * Math.abs(t)) : t * 1.05;
         b.vx = Math.sin(a); b.vz = -Math.cos(a);
@@ -983,7 +986,7 @@ function updateCapsules(dt) {
     p.z += 6.5 * dt;
     c.mesh.rotation.x = Math.floor(state.time * 8) * (Math.PI / 4);   // rotation par crans
     c.label.position.set(p.x, 1.6 + (Math.floor(state.time * 4) % 2) * 0.15, p.z);
-    const caught = p.z >= PADDLE_Z - 0.6 && p.z <= PADDLE_Z + 0.6 && Math.abs(p.x - paddleState.x) <= paddleState.width / 2 + 0.7;
+    const caught = p.z >= paddleState.z - 0.6 && p.z <= paddleState.z + 0.6 && Math.abs(p.x - paddleState.x) <= paddleState.width / 2 + 0.7;
     if (caught) { applyPowerup(c.type); burst(p, POWERUPS[c.type].color, 14, 8); }
     if (caught || p.z > DEATH_Z + 1) { scene.remove(c.mesh, c.label); capsules.splice(i, 1); }
   }
@@ -996,7 +999,7 @@ function updateLasers(dt) {
       state.laserCooldown = 0.32;
       for (const side of [-1, 1]) {
         const m = new THREE.Mesh(boltGeo, boltMat);
-        m.position.set(clamp(paddleState.x + side * (paddleState.width / 2 - 0.25), -WALL_X + 0.2, WALL_X - 0.2), 0.3, PADDLE_Z - 0.8);
+        m.position.set(clamp(paddleState.x + side * (paddleState.width / 2 - 0.25), -WALL_X + 0.2, WALL_X - 0.2), 0.3, paddleState.z - 0.8);
         scene.add(m); bolts.push(m);
       }
       sound.laser();
@@ -1055,7 +1058,7 @@ function updateShots(dt) {
       tmpV.set(m.position.x + rand(-0.08, 0.08), m.position.y, m.position.z - 0.45 * big);
       spawnParticle(tmpV, tmpV2.set(rand(-0.5, 0.5), rand(0, 1.2), -rand(2, 5)), Math.random() < 0.35 ? C.yellow : Math.random() < 0.5 ? C.orange : C.red, rand(0.2, 0.34) * big, 0.32, 0);
     }
-    const hit = m.position.z >= PADDLE_Z - 0.45 && m.position.z <= PADDLE_Z + 0.45 && Math.abs(m.position.x - paddleState.x) <= paddleState.width / 2;
+    const hit = m.position.z >= paddleState.z - 0.45 && m.position.z <= paddleState.z + 0.45 && Math.abs(m.position.x - paddleState.x) <= paddleState.width / 2;
     if (hit) {
       paddleState.stun = 0.9;            // touchée : la raquette se fige un instant
       state.shake = Math.max(state.shake, 0.5);
@@ -1207,7 +1210,7 @@ function updateBoss(dt) {
   boss.shot -= dt;
   if (boss.shot <= 0) {
     boss.shot = rage ? 1.5 : 2.4;
-    const aim = clamp((paddleState.x - boss.x) / ((PADDLE_Z - boss.z) / 11), -6, 6);   // vise la raquette
+    const aim = clamp((paddleState.x - boss.x) / ((paddleState.z - boss.z) / 11), -6, 6);   // vise la raquette
     for (const spread of rage ? [-3, 0, 3] : [0]) bossShot(aim + spread);
     sound.alienShot();
   }
@@ -1253,6 +1256,32 @@ function stageIntro() {
   else message(`STAGE <em>${pad(state.level + 1, 2)}</em>`, levelDef().name, 'CLICK OR SPACE TO LAUNCH');
   // le titre s'efface pour laisser voir les briques
   after(2.2, () => { if (state.mode === 'play' && balls.some((b) => b.stuck)) message('', '', 'CLICK OR SPACE TO LAUNCH'); });
+}
+
+// Le vaisseau percute un alien (ou le boss) : il explose, et c'est une vie de moins
+function crashCheck() {
+  if (state.mode !== 'play' || state.down || paddleState.safe > 0) return;
+  const hw = paddleState.width / 2, hd = 0.45, ox = brickGroup.position.x;
+  let hit = boss.active && !boss.dying && Math.abs(paddleState.x - boss.x) < hw + BOSS_HW && Math.abs(paddleState.z - boss.z) < hd + BOSS_HD;
+  for (const row of cells) for (const cell of row) {
+    if (hit) break;
+    if (!cell || !cell.bricks.length) continue;
+    hit = Math.abs(paddleState.x - ox - cell.x) < hw + BRICK_W / 2 && Math.abs(paddleState.z - cell.z) < hd + BRICK_D / 2;
+  }
+  if (!hit) return;
+  tmpV.set(paddleState.x, 0.4, paddleState.z);
+  burst(tmpV, C.white, 26, 13); burst(tmpV, C.red, 18, 9); burst(tmpV, C.orange, 18, 11);
+  shockwave(paddleState.x, paddleState.z, C.red);
+  sound.explosion();
+  for (const b of balls) scene.remove(b.mesh);
+  balls.length = 0;
+  for (const b of bolts) scene.remove(b);
+  bolts.length = 0;
+  loseLife();
+  paddleState.wrecked = state.mode === 'play';
+  // retour à la base, le pointeur ne reprend la main en hauteur qu'au prochain mouvement
+  paddleState.z = paddleState.targetZ = PADDLE_Z;
+  paddleState.mouseNdcY = null;
 }
 
 function loseLife() {
@@ -1339,7 +1368,7 @@ function togglePause(force) {
 // ---- entrées -------------------------------------------------------------------
 
 const keys = {};
-addEventListener('pointermove', (e) => { paddleState.mouseNdc = (e.clientX / innerWidth) * 2 - 1; });
+addEventListener('pointermove', (e) => { paddleState.mouseNdc = (e.clientX / innerWidth) * 2 - 1; paddleState.mouseNdcY = 1 - (e.clientY / innerHeight) * 2; });
 addEventListener('pointerdown', (e) => {
   paddleState.mouseNdc = (e.clientX / innerWidth) * 2 - 1;
   action();
@@ -1456,9 +1485,15 @@ function updateCamera(dt) {
 
   // Souris -> position de la raquette, quelle que soit la perspective
   if (paddleState.mouseNdc !== null) {
-    const a = tmpV.set(-1, 0, PADDLE_Z).project(camera).x;
-    const b = tmpV.set(1, 0, PADDLE_Z).project(camera).x;
+    const a = tmpV.set(-1, 0, paddleState.z).project(camera).x;
+    const b = tmpV.set(1, 0, paddleState.z).project(camera).x;
     if (Math.abs(b - a) > 0.02) paddleState.target      /* vue de profil : on garde la position */ = -1 + (2 * (paddleState.mouseNdc - a)) / (b - a);
+  }
+  // ... et sa hauteur sur la piste suit le pointeur, dans une petite marge
+  if (paddleState.mouseNdcY !== null) {
+    const a = tmpV.set(paddleState.x, 0, PADDLE_Z_MIN).project(camera).y;
+    const b = tmpV.set(paddleState.x, 0, PADDLE_Z_MAX).project(camera).y;
+    if (Math.abs(b - a) > 0.03) paddleState.targetZ = PADDLE_Z_MIN + ((paddleState.mouseNdcY - a) / (b - a)) * (PADDLE_Z_MAX - PADDLE_Z_MIN);
   }
 
   if (state.shake > 0) {
@@ -1494,7 +1529,21 @@ resize();
 function updatePaddle(dt) {
   const dir = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   if (dir) { paddleState.target = paddleState.x + dir * 26 * dt * 4; paddleState.mouseNdc = null; }
-  if (paddleState.stun > 0) { paddleState.stun -= dt; paddleState.target = paddleState.x; }
+  const dirZ = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+  if (dirZ) { paddleState.targetZ = paddleState.z + dirZ * 12 * dt * 4; paddleState.mouseNdcY = null; }
+  if (paddleState.stun > 0) { paddleState.stun -= dt; paddleState.target = paddleState.x; paddleState.targetZ = paddleState.z; }
+  if (state.mode !== 'play') paddleState.targetZ = PADDLE_Z;
+  paddleState.targetZ = clamp(paddleState.targetZ, PADDLE_Z_MIN, PADDLE_Z_MAX);
+  // au pointeur, la hauteur suit en douceur (le vaisseau glisse vers le pointeur) ; au clavier, elle répond net
+  const zRate = paddleState.mouseNdcY !== null ? 3.2 : 14;
+  const dz = (paddleState.targetZ - paddleState.z) * (1 - Math.exp(-dt * zRate));
+  paddleState.z += paddleState.mouseNdcY !== null ? clamp(dz, -9 * dt, 9 * dt) : dz;
+  paddle.position.z = paddleState.z;
+  paddleState.safe = Math.max(0, (paddleState.safe || 0) - dt);
+  crashCheck();
+  // détruit : invisible jusqu'à la remise en jeu, puis il clignote le temps d'être à l'abri
+  if (state.mode !== 'play') paddleState.wrecked = false;
+  paddle.visible = !paddleState.wrecked && !(state.mode === 'play' && paddleState.safe > 0 && Math.floor(state.time * 12) % 2);
 
   const wTarget = effects.wide > 0 ? PADDLE_W * 1.5 : effects.shrink > 0 ? PADDLE_W * 0.62 : PADDLE_W;
   paddleState.width += (wTarget - paddleState.width) * (1 - Math.exp(-dt * 10));
@@ -1521,7 +1570,7 @@ function updatePaddle(dt) {
   if (paddleState.flame <= 0 && paddleState.stun <= 0) {
     paddleState.flame = 0.03;
     for (const side of [-1, 1]) {
-      tmpV.set(paddleState.x + side * ex + rand(-0.12, 0.12), 0.25, PADDLE_Z + 1);
+      tmpV.set(paddleState.x + side * ex + rand(-0.12, 0.12), 0.25, paddleState.z + 1);
       spawnParticle(tmpV, tmpV2.set(0, 0, rand(7, 11)), Math.random() < 0.5 ? C.yellow : C.orange, rand(0.16, 0.3), 0.22, 0);
     }
   }

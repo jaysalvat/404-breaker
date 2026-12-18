@@ -231,3 +231,10 @@ body.menu #game { cursor: pointer; }
 
 /* Écran titre : on remonte le bloc pour laisser la place aux aliens */
 body.menu #overlay { padding-bottom: 20vh; gap: 20px; }
+
+/* Panneaux du haut : pas de boîte, les textes sont posés directement sur l'espace */
+#hud .panel, #combo, #boss { background: none; border: 0; box-shadow: none; outline: 0; padding: 4px 6px; text-shadow: var(--u) var(--u) 0 var(--ink); }
+#hud .panel label, #combo label { color: var(--white); opacity: .7; }
+#boss { padding: 4px 6px; }
+.fx { background: none; border: 0; box-shadow: none; padding: 2px 0; text-shadow: var(--u) var(--u) 0 var(--ink); }
+.fx i, #pips i, #boss-bar i { box-shadow: var(--u) var(--u) 0 var(--ink); }
