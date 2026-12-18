@@ -8,12 +8,10 @@ A brick breaker lost in space, built with [three.js](https://threejs.org). It is
 Chunky pixels, an 8-bit soundtrack synthesised in the browser, and a camera that drops from a top-down view to
 almost ground level as the stages go by.
 
-| | |
-| :-: | :-: |
-| ![Stage 1, seen from above](docs/stage-01.jpg) | ![Stage 5, almost at ground level](docs/stage-05.jpg) |
-| Stage 1 starts with a classic top-down view | By stage 5 the camera is skimming the track |
-| ![The first boss](docs/boss.jpg) | |
-| Two bosses stand in the way | |
+| | | |
+| :-: | :-: | :-: |
+| ![Stage 1, seen from above](docs/stage-01.jpg) | ![Stage 5, almost at ground level](docs/stage-05.jpg) | ![The first boss](docs/boss.jpg) |
+| A classic top-down view to start | By stage 5 the camera skims the track | Two bosses stand in the way |
 
 ## Play
 
