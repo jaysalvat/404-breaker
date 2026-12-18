@@ -144,13 +144,16 @@ body.menu #game { cursor: pointer; }
 }
 
 #title {
-  font-size: clamp(24px, 7.4vw, 72px);
+  font-size: clamp(16px, min(5.4vw, 3.6vh), 52px);      /* calé aussi sur la hauteur, pour le paysage */
   line-height: 1.22;
   color: var(--white);
   text-shadow: .06em .06em 0 var(--red), .12em .12em 0 var(--plum), .18em .18em 0 var(--ink);
 }
 #title em { font-style: normal; color: var(--yellow); }
-#title small { display: block; font-size: .32em; color: var(--cyan); margin-top: .9em; text-shadow: .12em .12em 0 var(--ink); }
+/* Le 404 géant de l'écran titre */
+#title strong { display: block; font-weight: normal; font-size: 3em; line-height: 1.05; margin-bottom: .04em; text-shadow: .04em .04em 0 var(--red), .08em .08em 0 var(--plum), .12em .12em 0 var(--ink); }
+#title strong + em { display: block; }
+#title small { display: block; font-size: max(.32em, 9px); color: var(--cyan); margin-top: .9em; text-shadow: .12em .12em 0 var(--ink); }
 
 #sub {
   font-size: clamp(10px, 2vw, 20px);
@@ -216,12 +219,15 @@ body.menu #game { cursor: pointer; }
 /* Compte à rebours avant que la piste tourne */
 #countdown {
   position: fixed;
-  left: 0; right: 0;
-  top: 30%;
-  text-align: center;
+  left: 50%;
+  top: 60%;
+  translate: -50% -50%;
   font-size: clamp(48px, 14vw, 120px);
   color: var(--yellow);
   text-shadow: .06em .06em 0 var(--red), .12em .12em 0 var(--ink);
   pointer-events: none;
 }
 #countdown.pop { animation: pop .25s steps(4); }
+
+/* Écran titre : on remonte le bloc pour laisser la place aux aliens */
+body.menu #overlay { padding-bottom: 20vh; gap: 20px; }

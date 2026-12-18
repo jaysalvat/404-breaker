@@ -200,14 +200,29 @@ scene.add(planet);
 
 // Terrain : plus de sol, une simple grille holographique suspendue dans le vide
 const FIELD_LEN = DEATH_Z - Z_WALL, FIELD_MID = (DEATH_Z + Z_WALL) / 2;
+// Le plateau (grille, murs, balises) n'apparaît qu'au démarrage : sur l'écran titre, le vaisseau
+// et les aliens flottent seuls dans l'espace
+const arena = new THREE.Group();
+// Murs et balises : chaque pièce se dresse à son tour, en faisant le tour du plateau
+const fence = [];
+function fencePiece(order, ...meshes) {
+  const g = new THREE.Group();
+  g.add(...meshes);
+  arena.add(g);
+  fence.push({ g, order });
+}
+scene.add(arena);
+let arenaIn = 0;                       // secondes depuis le démarrage : la grille se trace depuis le vaisseau, puis les murs se dressent
+
 // Grille discrète : très transparente, avec une lente ondulation de lumière qui remonte la piste
 const gridMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
-  uniforms: { color: { value: new THREE.Color(C.blue) }, time: { value: 0 } },
+  uniforms: { color: { value: new THREE.Color(C.blue) }, time: { value: 0 }, front: { value: 99 } },
   vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform vec3 color; uniform float time; varying vec3 vW;
+    uniform vec3 color; uniform float time; uniform float front; varying vec3 vW;
     void main() {
+      if (vW.z < front) discard;            // pas encore tracée
       float wave = .5 + .5 * sin(vW.z * .32 + time * 1.1 + sin(vW.x * .25 + time * .4));
       gl_FragColor = vec4(color, .13 + .17 * wave * wave);
     }`,
@@ -219,24 +234,24 @@ gridMat.color = gridMat.uniforms.color.value;
   for (let z = Z_WALL; z <= DEATH_Z + 0.01; z += FIELD_LEN / 10) pts.push(-WALL_X, 0, z, WALL_X, 0, z);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  scene.add(new THREE.LineSegments(g, gridMat));
+  arena.add(new THREE.LineSegments(g, gridMat));
 }
 
 // Murs : des champs de force translucides tendus entre quatre balises, qui s'illuminent à l'impact
 const railMat = new THREE.MeshBasicMaterial({ color: C.white });
 const walls = [];
-function addWall(len, x, z, turned) {
+function addWall(len, x, z, turned, order) {
   const line = new THREE.Mesh(new THREE.BoxGeometry(turned ? 0.16 : len, 0.16, turned ? len : 0.16), railMat);
   line.position.set(x, 0.08, z);
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(len, 2), new THREE.MeshBasicMaterial({ color: C.white, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }));
   pane.position.set(x, 1, z);
   if (turned) pane.rotation.y = Math.PI / 2;
-  scene.add(line, pane);
+  fencePiece(order, line, pane);
   walls.push({ pane, flash: 0 });
 }
-addWall(FIELD_LEN, -WALL_X, FIELD_MID, true);
-addWall(FIELD_LEN, WALL_X, FIELD_MID, true);
-addWall(WALL_X * 2, 0, Z_WALL, false);
+addWall(FIELD_LEN, -WALL_X, FIELD_MID, true, 1);
+addWall(FIELD_LEN, WALL_X, FIELD_MID, true, 5);
+addWall(WALL_X * 2, 0, Z_WALL, false, 3);
 const beaconMat = new THREE.MeshLambertMaterial({ color: C.slate });
 const beaconLights = [];
 for (const x of [-WALL_X, WALL_X]) for (const z of [Z_WALL, DEATH_Z]) {
@@ -244,11 +259,19 @@ for (const x of [-WALL_X, WALL_X]) for (const z of [Z_WALL, DEATH_Z]) {
   post.position.set(x, 1, z);
   const light = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), railMat);
   light.position.set(x, 2.45, z);
-  scene.add(post, light);
+  fencePiece(x < 0 ? (z > 0 ? 0 : 2) : (z > 0 ? 6 : 4), post, light);
   beaconLights.push(light);
 }
 function wallHit(i) { walls[i].flash = 1; }
 function updateWalls(dt) {
+  arenaIn = state.mode === 'title' ? 0 : Math.min(3, arenaIn + dt);
+  arena.visible = arenaIn > 0;
+  gridMat.uniforms.front.value = DEATH_Z + 0.5 - Math.min(1, arenaIn / 0.8) * (DEATH_Z - Z_WALL + 1);
+  for (const f of fence) {
+    const rise = clamp((arenaIn - 0.45 - f.order * 0.13) / 0.32, 0, 1);
+    f.g.visible = rise > 0;
+    f.g.scale.y = Math.ceil((1 - (1 - rise) ** 2) * 6) / 6;      // par crans
+  }
   gridMat.uniforms.time.value += dt;
   for (const w of walls) {
     w.flash = Math.max(0, w.flash - dt * 3);
@@ -1375,6 +1398,12 @@ const SPIN_TURN = 1.6;
 const SPIN_AXIS = new THREE.Vector3(0, 0, 1);
 let countdownShown = 0;
 function updateCountdown() {
+  if (countdownShown) {
+    // posé au centre de la partie libre de la grille, entre les aliens et le vaisseau
+    tmpV.set(0, 0, 3.5).project(camera);
+    ui.count.style.left = `${((tmpV.x + 1) / 2) * innerWidth}px`;
+    ui.count.style.top = `${((1 - tmpV.y) / 2) * innerHeight}px`;
+  }
   const n = effects.spin > SPIN_TURN ? Math.ceil(effects.spin - SPIN_TURN) : 0;
   if (n === countdownShown) return;
   if (n > 0) sound.riff([12], { wave: 'p50', hold: 0.5 });
@@ -1563,7 +1592,7 @@ document.body.classList.add('menu');
 loadLevel(0);
 cam.elevTarget = cam.elev = 22;
 refreshHud();
-message('404<br><em>BREAKER</em><small>PAGE NOT FOUND · LOST IN SPACE</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
+message('<strong>404</strong><em>BREAKER</em><small>PAGE NOT FOUND · LOST IN SPACE</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
 frame();
 
 if (import.meta.env.DEV) {
