@@ -578,7 +578,24 @@ function refreshEffects() {
   }
 }
 
-function showMute() { ui.mute.classList.toggle('off', sound.muted); ui.mute.textContent = sound.muted ? 'OFF' : 'SND'; }
+// La forme d'onde du bouton son suit la vraie musique, bande par bande, par crans
+const waveBars = [...ui.mute.children];
+const waveAvg = waveBars.map(() => 0.5);
+function updateWave() {
+  const lv = sound.muted ? null : sound.levels(waveBars.length);
+  ui.mute.classList.toggle('live', !!lv);
+  if (!lv) { for (const b of waveBars) b.style.transform = ''; return; }
+  // les basses au centre, les aigus sur les bords : ça dessine une onde plutôt qu'une pente
+  const order = [3, 1, 0, 2, 4];
+  // chaque barre réagit à l'écart avec son niveau moyen : elle bondit sur les attaques et retombe aussitôt
+  waveBars.forEach((b, i) => {
+    const x = lv[order[i]];
+    waveAvg[i] += (x - waveAvg[i]) * 0.04;
+    const v = clamp(0.4 + (x - waveAvg[i]) * 4, 0, 1);
+    b.style.transform = `scaleY(${Math.max(1, Math.round(v * 8)) / 8})`;
+  });
+}
+function showMute() { ui.mute.classList.toggle('off', sound.muted); ui.mute.setAttribute('aria-pressed', String(!sound.muted)); }
 function toggleMute() { sound.toggleMute(); showMute(); }
 showMute();
 ui.mute.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); toggleMute(); });
@@ -1635,6 +1652,7 @@ function frame() {
   state.starScroll += raw * state.starSpeed;
   starMat.uniforms.scroll.value = state.starScroll;
   updateWalls(raw);
+  updateWave();
   composer.render();
 }
 

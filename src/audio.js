@@ -64,6 +64,20 @@ export class Sound {
     this.intensity = 0.3;
   }
 
+  // Niveau de n bandes de fréquences de la musique, de 0 à 1 (null tant que le son n'est pas lancé)
+  levels(n) {
+    if (!this.analyser || this.ctx.state !== 'running') return null;
+    this.analyser.getByteFrequencyData(this.spectrum);
+    const out = [], top = 80;              // ~0 à 7 kHz, là où vivent les voix du morceau
+    for (let i = 0; i < n; i++) {
+      const a = Math.round(1 + (top - 1) * (i / n) ** 1.8), b = Math.max(a + 1, Math.round(1 + (top - 1) * ((i + 1) / n) ** 1.8));
+      let peak = 0;
+      for (let k = a; k < b; k++) peak = Math.max(peak, this.spectrum[k]);
+      out.push(peak / 255);
+    }
+    return out;
+  }
+
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -74,6 +88,12 @@ export class Sound {
     comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
     this.master.connect(comp).connect(ctx.destination);
     this.music = ctx.createGain(); this.music.gain.value = 0.7; this.music.connect(this.master);
+    // Analyseur branché sur la musique seule : il alimente la petite forme d'onde de l'interface
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 256;
+    this.analyser.smoothingTimeConstant = 0.2;
+    this.music.connect(this.analyser);
+    this.spectrum = new Uint8Array(this.analyser.frequencyBinCount);
     this.sfx = ctx.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.master);
 
     // Ondes carrées à rapport cyclique variable (12,5 %, 25 %, 50 %)

@@ -84,20 +84,24 @@ body.menu #game { cursor: pointer; }
 #stage-name { display: block; color: var(--yellow); font-size: 8px; }
 
 #lives { display: flex; gap: 4px; align-items: center; }
-#lives svg { width: 21px; height: 18px; fill: var(--red); shape-rendering: crispEdges; }
+#lives svg { width: 21px; height: 18px; fill: var(--white); filter: drop-shadow(var(--u) var(--u) 0 var(--ink)); shape-rendering: crispEdges; }
 
+/* Son : une petite forme d'onde en pixels, qui danse quand le son est actif et s'aplatit quand il est coupé */
 #mute {
   pointer-events: auto;
-  font: inherit;
-  font-size: 8px;
-  color: var(--ink);
-  background: var(--lime);
-  border: 0;
-  padding: 7px 6px 6px;
-  box-shadow: 0 var(--u) 0 var(--green);
-  cursor: pointer;
+  display: flex; align-items: center; gap: 2px;
+  height: 22px; padding: 2px 4px;
+  background: none; border: 0; cursor: pointer;
 }
-#mute.off { background: var(--slate); box-shadow: 0 var(--u) 0 #333c57; text-decoration: line-through; }
+#mute i { width: 3px; height: 16px; background: var(--yellow); box-shadow: var(--u) var(--u) 0 var(--ink); transform: scaleY(.4); animation: wave .8s steps(4) infinite alternate; }
+#mute i:nth-child(1) { animation-delay: -.1s; }
+#mute i:nth-child(2) { animation-delay: -.5s; }
+#mute i:nth-child(3) { animation-delay: -.3s; }
+#mute i:nth-child(4) { animation-delay: -.7s; }
+#mute i:nth-child(5) { animation-delay: -.2s; }
+@keyframes wave { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+#mute.live i { animation: none; }
+#mute.off i { animation: none; transform: scaleY(.15); background: var(--grey); }
 
 /* Combo : multiplicateur + quatre crans jusqu'au suivant */
 #combo {
