@@ -1,4 +1,7 @@
 node_modules
 dist
+dist-404
 .DS_Store
 .env
+.impeccable
+.claude

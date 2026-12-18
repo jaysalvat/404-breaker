@@ -1,11 +1,28 @@
 {
-  "name": "breakout-3d",
+  "name": "404-breaker",
   "version": "1.0.0",
+  "description": "A brick breaker lost in space, built with three.js. Made to be the game on your 404 page.",
   "private": true,
   "type": "module",
+  "author": "Jay Salvat (https://jaysalvat.com)",
+  "homepage": "https://github.com/jaysalvat/404-breaker",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jaysalvat/404-breaker.git"
+  },
+  "keywords": [
+    "404",
+    "game",
+    "threejs",
+    "breakout",
+    "arcade",
+    "pixel-art",
+    "chiptune"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:404": "vite build --mode single",
     "preview": "vite preview"
   },
   "dependencies": {

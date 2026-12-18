@@ -1,10 +1,15 @@
+/*!
+ * 404 Breaker · a brick breaker lost in space, made for 404 pages
+ * https://github.com/jaysalvat/404-breaker
+ * (c) Jay Salvat · https://jaysalvat.com
+ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import '@fontsource/press-start-2p';
+import '@fontsource/press-start-2p/latin-400.css';
 import './style.css';
 import { LEVELS } from './levels.js';
 import { Sound } from './audio.js';
@@ -484,7 +489,7 @@ const state = {
   mode: 'title',            // title | play | clear | over
   paused: false,
   level: 0, loop: 0,
-  score: 0, high: Number(localStorage.getItem('voxel.high') || 0),
+  score: 0, high: Number(localStorage.getItem('404breaker.high') || 0),
   lives: 3,
   combo: 0,
   remaining: 0,
@@ -540,7 +545,7 @@ function refreshHud() {
 
 function addScore(n) {
   state.score += n;
-  if (state.score > state.high) { state.high = state.score; localStorage.setItem('voxel.high', state.high); }
+  if (state.score > state.high) { state.high = state.score; localStorage.setItem('404breaker.high', state.high); }
   ui.score.textContent = pad(state.score, 6);
   ui.high.textContent = pad(state.high, 6);
 }
@@ -1665,8 +1670,8 @@ refreshHud();
 message('<strong>404</strong><em>BREAKER</em><small>PAGE NOT FOUND · LOST IN SPACE</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
 frame();
 
-if (import.meta.env.DEV) {
-  // Outils de test : __game.goto(n) saute au niveau n (1-10)
+if (__DEV__) {
+  // Outils de test, en développement seulement : __game.goto(n) saute au niveau n, __game.give('laser') donne un bonus
   window.__game = {
     state, effects, balls, cells, cam, sound, paddleState, march, saucer, boss,
     goto(n) { if (state.mode !== 'play') startGame(); loadLevel(n - 1); state.mode = 'play'; serve(); stageIntro(); },

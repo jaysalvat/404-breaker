@@ -57,7 +57,7 @@ const ARP_GATE = 'x.x.x.xxx.x.x.xx';                      // rythme des accords 
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem('voxel.muted') === '1';
+    this.muted = localStorage.getItem('404breaker.muted') === '1';
     this.song = SONGS[0];
     this.step = 0;
     this.nextTime = 0;
@@ -119,7 +119,7 @@ export class Sound {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem('voxel.muted', this.muted ? '1' : '0');
+    localStorage.setItem('404breaker.muted', this.muted ? '1' : '0');
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, this.ctx.currentTime, 0.02);
     return this.muted;
   }
