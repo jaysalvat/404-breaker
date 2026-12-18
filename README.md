@@ -10,8 +10,8 @@ almost ground level as the stages go by.
 
 | | | |
 | :-: | :-: | :-: |
-| ![Stage 8: multi-ball, lasers and a barrier under a ringed planet](docs/stage-08.jpg) | ![The Emperor, enraged, in a storm of balls](docs/boss.jpg) | ![Stage 5, almost at ground level](docs/stage-05.jpg) |
-| Multi-ball, lasers and a barrier on stage 8 | The last boss loses his temper | By stage 5 the camera skims the track |
+| ![Stage 8: multi-ball, lasers and a barrier under a ringed planet](docs/stage-08.jpg) | ![The Emperor, the green final boss, in a storm of balls](docs/boss.jpg) | ![Stage 5, almost at ground level](docs/stage-05.jpg) |
+| Multi-ball, lasers and a barrier on stage 8 | The Emperor waits at the end | By stage 5 the camera skims the track |
 | ![A countdown before the arena rolls over](docs/countdown.jpg) | ![The arena tilting into a barrel roll, fireballs in flight](docs/barrel-roll.jpg) | ![Stage 1, seen from above](docs/stage-01.jpg) |
 | Caught a bad capsule: three seconds to brace… | …then the whole arena does a barrel roll | It all starts with a classic top-down view |
 

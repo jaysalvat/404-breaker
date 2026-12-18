@@ -1125,8 +1125,8 @@ function killSaucer() {
 // ---- boss ---------------------------------------------------------------------
 
 function spawnBoss(def) {
-  Object.assign(boss, { active: true, hp: def.hp, max: def.hp, phase: 1, t: 0, flash: 0, shot: 2.5, spawn: 2, dying: 0, x: 0, z: -10 });
-  boss.mat.color.set(C.cyan);
+  Object.assign(boss, { active: true, hp: def.hp, max: def.hp, color: def.color ?? C.cyan, phase: 1, t: 0, flash: 0, shot: 2.5, spawn: 2, dying: 0, x: 0, z: -10 });
+  boss.mat.color.set(boss.color);
   boss.mesh.visible = true;
   boss.mesh.position.set(0, 40, boss.z);
   ui.boss.hidden = false;
@@ -1228,7 +1228,7 @@ function updateBoss(dt) {
   m.position.y += (restY + Math.sin(state.time * 2) * 0.15 - m.position.y) * (1 - Math.exp(-dt * 4));
 
   boss.flash -= dt;
-  boss.mat.color.set(boss.flash > 0 ? C.white : rage ? C.red : C.cyan);
+  boss.mat.color.set(boss.flash > 0 ? C.white : rage ? C.red : boss.color);
 
   if (!live) return;
   boss.shot -= dt;

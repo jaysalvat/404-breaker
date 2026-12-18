@@ -5,7 +5,8 @@
 // elev : angle de la caméra au-dessus de l'horizon (90 = vue de dessus, 9 = rasante).
 //        Il varie fort d'un niveau à l'autre : le joueur voit l'horizon dès le niveau 2.
 // sway : balancement latéral de la caméra, en degrés
-// boss : { hp } remplace la formation par un boss (le plan reste vide, il largue ses sbires)
+// boss : { hp, color } remplace la formation par un boss (le plan reste vide, il largue ses sbires) ;
+//        color est sa teinte avant qu'il n'enrage (il vire alors au rouge)
 // colors : top/hor = ciel, f1/f2 = damier du sol, a/b = dégradé des aliens, accent = rails
 
 export const LEVELS = [
@@ -33,7 +34,7 @@ export const LEVELS = [
   {
     name: 'THE OVERLORD',
     elev: 52, sway: 2, song: 2, speed: 15,
-    boss: { hp: 14 },
+    boss: { hp: 14, color: 0x73eff7 },
     colors: { top: 0x1a1c2c, hor: 0x5d275d, f1: 0x5d275d, f2: 0x1a1c2c, a: 0xa7f070, b: 0x38b764, accent: 0xb13e53 },
     map: [
       '........',
@@ -143,7 +144,7 @@ export const LEVELS = [
   {
     name: 'THE EMPEROR',
     elev: 34, sway: 4, song: 2, speed: 17.5,
-    boss: { hp: 28 },
+    boss: { hp: 28, color: 0xa7f070 },
     colors: { top: 0x000000, hor: 0xb13e53, f1: 0xb13e53, f2: 0x1a1c2c, a: 0xffcd75, b: 0xef7d57, accent: 0xffcd75 },
     map: [
       '........',
