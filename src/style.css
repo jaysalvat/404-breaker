@@ -181,24 +181,18 @@ body.menu #game { cursor: pointer; }
   #hud .panel.center { min-width: 0; }
   #hud .panel.right { flex-direction: column; gap: 8px; padding: 10px; }
   #lives svg { width: 14px; height: 12px; }
+  #boss label { display: none; }
+  #boss-bar { width: 120px; gap: 1px; }
 }
 
 /* Barre de vie du boss, sous les panneaux du haut */
-#boss {
-  position: fixed;
-  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  pointer-events: none;
-}
+/* Barre de vie du boss : dans le panneau du haut, à la place du nom du niveau, loin du boss lui-même */
+#boss { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 2px; }
 #boss[hidden] { display: none; }
-#boss label { margin: 0; color: var(--red); }
-#boss-bar { display: flex; gap: 2px; }
-#boss-bar i { width: 8px; height: 12px; background: #333c57; }
+#boss:not([hidden]) + #stage-name { display: none; }
+#hud .panel #boss label { margin: 0; color: var(--red); opacity: 1; }
+#boss-bar { display: flex; gap: 2px; width: 168px; }
+#boss-bar i { flex: 1; height: 10px; background: #333c57; }
 #boss-bar i.on { background: var(--lime); }
 #boss-bar i.on.rage { background: var(--red); }
 
@@ -237,9 +231,8 @@ body.menu #game { cursor: pointer; }
 body.menu #overlay { padding-bottom: 20vh; gap: 20px; }
 
 /* Panneaux du haut : pas de boîte, les textes sont posés directement sur l'espace */
-#hud .panel, #combo, #boss { background: none; border: 0; box-shadow: none; outline: 0; padding: 4px 6px; text-shadow: var(--u) var(--u) 0 var(--ink); }
+#hud .panel, #combo { background: none; border: 0; box-shadow: none; outline: 0; padding: 4px 6px; text-shadow: var(--u) var(--u) 0 var(--ink); }
 #hud .panel label, #combo label { color: var(--white); opacity: .7; }
-#boss { padding: 4px 6px; }
 .fx { background: none; border: 0; box-shadow: none; padding: 2px 0; text-shadow: var(--u) var(--u) 0 var(--ink); }
 .fx i, #pips i, #boss-bar i { box-shadow: var(--u) var(--u) 0 var(--ink); }
 

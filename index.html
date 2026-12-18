@@ -19,17 +19,14 @@
       <div class="panel center">
         <label>STAGE</label>
         <div class="stage-row"><button id="prev" title="Previous stage (B)">&lt;</button><b id="round">01</b><button id="next" title="Next stage (N)">&gt;</button></div>
+        <!-- during a boss fight, its health bar takes the place of the stage name -->
+        <div id="boss" hidden><label>BOSS</label><div id="boss-bar"></div></div>
         <span id="stage-name"></span>
       </div>
       <div class="panel right">
         <span id="lives"></span>
         <button id="mute" title="Sound (M)" aria-label="Sound"><i></i><i></i><i></i><i></i><i></i></button>
       </div>
-    </div>
-
-    <div id="boss" class="panel" hidden>
-      <label>BOSS</label>
-      <div id="boss-bar"></div>
     </div>
 
     <div id="effects"></div>
