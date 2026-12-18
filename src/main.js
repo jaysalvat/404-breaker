@@ -715,6 +715,7 @@ function addBall(x, z, vx, vz, stuck = false) {
 }
 
 function serve() {
+  state.down = false;
   addBall(paddleState.x, PADDLE_Z - 0.35 - BALL_R - 0.02, 0, 0, true);
   state.combo = 0; refreshCombo();
 }
@@ -924,7 +925,8 @@ function updateBalls(dt) {
     for (const b of balls) if (!b.stuck) { b.vx += rand(-0.35, 0.35); b.vz += 0.25; }
   }
 
-  if (!balls.length && state.mode === 'play') loseLife();
+  // une seule vie par chute : on attend la remise en jeu avant d'en retirer une autre
+  if (!balls.length && state.mode === 'play' && !state.down) loseLife();
 }
 
 // ---- bonus --------------------------------------------------------------------
@@ -1254,6 +1256,7 @@ function stageIntro() {
 }
 
 function loseLife() {
+  state.down = true;
   state.lives--;
   refreshHud();
   sound.lost();
@@ -1302,9 +1305,9 @@ function levelCleared() {
 function changeLevel(delta) {
   const n = (state.level % LEVELS.length + delta + LEVELS.length) % LEVELS.length;
   if (state.paused) togglePause(false);
+  state.startLevel = n;      // le niveau choisi à la main reste celui d'où l'on repart après un game over
   if (state.mode === 'title' || state.mode === 'over') {
-    // au menu, on choisit le niveau de départ et on l'aperçoit derrière le titre
-    state.startLevel = n;
+    // au menu, on l'aperçoit derrière le titre
     loadLevel(n);
     cam.elevTarget = 22;
     ui.boss.hidden = true;
