@@ -210,6 +210,48 @@ const gridMat = new THREE.LineBasicMaterial({ color: C.blue, transparent: true, 
   scene.add(new THREE.LineSegments(g, gridMat));
 }
 
+// Lasers discrets sur la grille : un trait de balayage qui remonte la piste, et des impulsions
+// qui filent le long des lignes
+const laserMat = new THREE.LineBasicMaterial({ color: C.white, transparent: true, opacity: 0.55 });
+const laserGeo = new THREE.BufferGeometry();
+laserGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(5 * 6), 3).setUsage(THREE.DynamicDrawUsage));
+const lasers = new THREE.LineSegments(laserGeo, laserMat);
+lasers.frustumCulled = false;
+scene.add(lasers);
+const scan = { z: DEATH_Z, wait: 1 };
+const pulses = Array.from({ length: 4 }, () => ({ wait: Math.random() * 2, along: 'z', line: 0, pos: 0, dir: 1, len: 3 }));
+function updateLasers2(dt) {
+  const a = laserGeo.attributes.position.array;
+  a.fill(0);
+  // balayage : du vaisseau vers le fond, puis une pause
+  if (scan.wait > 0) { scan.wait -= dt; if (scan.wait <= 0) scan.z = DEATH_Z; }
+  else {
+    scan.z -= 22 * dt;
+    if (scan.z < Z_WALL) scan.wait = 2.4;
+    else a.set([-WALL_X, 0.03, scan.z, WALL_X, 0.03, scan.z], 0);
+  }
+  pulses.forEach((p, i) => {
+    if (p.wait > 0) {
+      p.wait -= dt;
+      if (p.wait > 0) return;
+      p.along = Math.random() < 0.6 ? 'z' : 'x';
+      p.dir = Math.random() < 0.5 ? -1 : 1;
+      p.len = rand(1.5, 3.5);
+      // une ligne de la grille au hasard, et le départ à l'un de ses bouts
+      p.line = p.along === 'z' ? -WALL_X + Math.floor(rand(1, 8)) * (WALL_X / 4) : Z_WALL + Math.floor(rand(1, 10)) * (FIELD_LEN / 10);
+      const [lo, hi] = p.along === 'z' ? [Z_WALL, DEATH_Z] : [-WALL_X, WALL_X];
+      p.pos = p.dir > 0 ? lo : hi;
+    }
+    p.pos += p.dir * 30 * dt;
+    const [lo, hi] = p.along === 'z' ? [Z_WALL, DEATH_Z] : [-WALL_X, WALL_X];
+    const tail = clamp(p.pos - p.dir * p.len, lo, hi), head = clamp(p.pos, lo, hi);
+    if (tail === head) { p.wait = rand(0.6, 2.6); return; }
+    a.set(p.along === 'z' ? [p.line, 0.03, tail, p.line, 0.03, head] : [tail, 0.03, p.line, head, 0.03, p.line], (i + 1) * 6);
+  });
+  laserGeo.attributes.position.needsUpdate = true;
+  laserMat.color.copy(gridMat.color).lerp(tmpColor.set(C.white), 0.55);
+}
+
 // Murs : des champs de force translucides tendus entre quatre balises, qui s'illuminent à l'impact
 const railMat = new THREE.MeshBasicMaterial({ color: C.white });
 const walls = [];
@@ -342,15 +384,23 @@ const paddleCaps = [-1, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(0.5, 0
 const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1, 0.42, 0.8), new THREE.MeshLambertMaterial({ color: C.cyan }));
 cockpit.position.set(0, 0.38, -0.1);
 const engines = [-1, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 0.7), new THREE.MeshLambertMaterial({ color: C.slate })));
-// Forme du malus : un triangle pointé vers les aliens, qui renvoie la balle de biais
-const TRI_DEPTH = 1.5;
-const paddleTri = new THREE.Mesh(
-  new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]), { depth: 0.55, bevelEnabled: false }).rotateX(-Math.PI / 2),
-  new THREE.MeshLambertMaterial({ color: C.orange }),
-);
-paddleTri.position.set(0, -0.25, 0.35);
-paddleTri.visible = false;
-paddle.add(paddleBody, ...paddleCaps, cockpit, ...engines, paddleTri);
+// Malus : le museau du vaisseau se déploie, cran par cran, en escalier de pixels.
+// Ses flancs renvoient la balle de biais.
+const NOSE_STEPS = [0.86, 0.62, 0.38, 0.16], NOSE_STEP = 0.3;      // largeur de chaque cran (part de la coque), profondeur
+const nose = NOSE_STEPS.map((_, i) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, NOSE_STEP), i === NOSE_STEPS.length - 1 ? paddleCapMat : paddleBodyMat);
+  m.position.set(0, 0, -0.35 - NOSE_STEP * (i + 0.5));
+  m.visible = false;
+  return m;
+});
+// Avancée du museau à cette distance du centre, selon les crans sortis
+function noseDepth(dx) {
+  const half = (paddleState.width - 1) / 2;
+  let n = 0;
+  while (n < paddleState.nose && Math.abs(dx) <= NOSE_STEPS[n] * half) n++;
+  return n * NOSE_STEP;
+}
+paddle.add(paddleBody, ...paddleCaps, cockpit, ...engines, ...nose);
 paddle.position.set(0, 0.25, PADDLE_Z);
 scene.add(paddle);
 
@@ -461,7 +511,7 @@ const balls = [];
 const capsules = [];
 const bolts = [];
 const timers = [];
-const paddleState = { x: 0, target: 0, width: PADDLE_W, mouseNdc: null, stun: 0, vx: 0, flame: 0 };
+const paddleState = { x: 0, target: 0, width: PADDLE_W, mouseNdc: null, stun: 0, vx: 0, flame: 0, nose: 0, noseT: 0 };
 const cam = { elev: 30, elevTarget: 30, yaw: 0, sway: 0, dist: 40, shift: 0, roll: 0, zoom: 1, fitFor: null };
 const colorTargets = { top: new THREE.Color(C.navy), hor: new THREE.Color(C.sky), f1: new THREE.Color(C.blue), f2: new THREE.Color(C.navy), accent: new THREE.Color(C.white) };
 
@@ -536,7 +586,7 @@ function refreshEffects() {
 function showMute() { ui.mute.classList.toggle('off', sound.muted); ui.mute.textContent = sound.muted ? 'OFF' : 'SND'; }
 function toggleMute() { sound.toggleMute(); showMute(); }
 showMute();
-ui.mute.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggleMute(); });
+ui.mute.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); toggleMute(); });
 
 // ---- niveaux ------------------------------------------------------------------
 
@@ -756,7 +806,7 @@ function updateBalls(dt) {
     if (b.stuck) {
       b.offset = clamp(b.offset, -pw / 2, pw / 2);
       p.x = clamp(paddleState.x + b.offset, -WALL_X + BALL_R, WALL_X - BALL_R);
-      p.z = PADDLE_Z - 0.35 - BALL_R - 0.02;
+      p.z = PADDLE_Z - 0.35 - BALL_R - 0.02 - noseDepth(p.x - paddleState.x);
       continue;
     }
 
@@ -779,10 +829,11 @@ function updateBalls(dt) {
 
       // Raquette
       const t = clamp((p.x - paddleState.x) / (pw / 2), -1, 1);
-      const tri = effects.tri > 0;
-      const top = PADDLE_Z - 0.35 - (tri ? TRI_DEPTH * (1 - Math.abs(t)) : 0);      // le triangle avance en pointe
+      const lift = noseDepth(p.x - paddleState.x);      // le museau déployé avance en pointe
+      const tri = lift > 0;
+      const top = PADDLE_Z - 0.35 - lift;
       if (b.vz > 0 && p.z + BALL_R >= top && p.z <= PADDLE_Z + 0.4 && Math.abs(p.x - paddleState.x) <= pw / 2 + BALL_R) {
-        // Raquette : l'angle dépend du point d'impact. Triangle : ses flancs renvoient toujours de biais.
+        // Raquette : l'angle dépend du point d'impact. Museau : ses flancs renvoient toujours de biais.
         const a = tri ? (Math.sign(t) || (Math.random() < 0.5 ? -1 : 1)) * (0.6 + 0.55 * Math.abs(t)) : t * 1.05;
         b.vx = Math.sin(a); b.vz = -Math.cos(a);
         p.z = top - BALL_R - 0.01;
@@ -1000,6 +1051,14 @@ function updateShots(dt) {
     m.position.z += 11 * dt;
     m.position.x += (m.userData.vx || 0) * dt;
     m.position.y = 0.4 + (Math.floor(state.time * 12) % 2) * 0.12;
+    // Une flamme derrière chaque missile, pour le voir venir
+    m.userData.flame = (m.userData.flame || 0) - dt;
+    if (m.userData.flame <= 0) {
+      m.userData.flame = 0.035;
+      const big = m.scale.x > 1 ? 1.4 : 1;
+      tmpV.set(m.position.x + rand(-0.08, 0.08), m.position.y, m.position.z - 0.45 * big);
+      spawnParticle(tmpV, tmpV2.set(rand(-0.5, 0.5), rand(0, 1.2), -rand(2, 5)), Math.random() < 0.35 ? C.yellow : Math.random() < 0.5 ? C.orange : C.red, rand(0.2, 0.34) * big, 0.32, 0);
+    }
     const hit = m.position.z >= PADDLE_Z - 0.45 && m.position.z <= PADDLE_Z + 0.45 && Math.abs(m.position.x - paddleState.x) <= paddleState.width / 2;
     if (hit) {
       paddleState.stun = 0.9;            // touchée : la raquette se fige un instant
@@ -1194,10 +1253,10 @@ function startGame() {
 }
 
 function stageIntro() {
-  if (levelDef().boss) { message('<em>WARNING</em>', levelDef().name, 'CLICK TO LAUNCH'); sound.alarm(); }
-  else message(`STAGE <em>${pad(state.level + 1, 2)}</em>`, levelDef().name, 'CLICK TO LAUNCH');
+  if (levelDef().boss) { message('<em>WARNING</em>', levelDef().name, 'CLICK OR SPACE TO LAUNCH'); sound.alarm(); }
+  else message(`STAGE <em>${pad(state.level + 1, 2)}</em>`, levelDef().name, 'CLICK OR SPACE TO LAUNCH');
   // le titre s'efface pour laisser voir les briques
-  after(2.2, () => { if (state.mode === 'play' && balls.some((b) => b.stuck)) message('', '', 'CLICK TO LAUNCH'); });
+  after(2.2, () => { if (state.mode === 'play' && balls.some((b) => b.stuck)) message('', '', 'CLICK OR SPACE TO LAUNCH'); });
 }
 
 function loseLife() {
@@ -1219,7 +1278,7 @@ function loseLife() {
     cam.elevTarget = 24;
   } else {
     state.speedRamp = 0;
-    after(0.7, () => { serve(); message('', '', 'CLICK TO LAUNCH'); });
+    after(0.7, () => { serve(); message('', '', 'CLICK OR SPACE TO LAUNCH'); });
   }
 }
 
@@ -1264,7 +1323,7 @@ function changeLevel(delta) {
   sound.wall();
 }
 for (const [id, delta] of [['prev', -1], ['next', 1]]) {
-  $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); changeLevel(delta); });
+  $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); changeLevel(delta); });
 }
 
 function action() {
@@ -1276,8 +1335,8 @@ function action() {
 function togglePause(force) {
   if (state.mode !== 'play') return;
   state.paused = force ?? !state.paused;
-  if (state.paused) { sound.suspend(); message('PAUSE', '', 'CLICK TO RESUME'); }
-  else { sound.resume(); message('', '', balls.some((b) => b.stuck) ? 'CLICK TO LAUNCH' : ''); }
+  if (state.paused) { sound.suspend(); message('PAUSE', '', 'CLICK OR SPACE TO RESUME'); }
+  else { sound.resume(); message('', '', balls.some((b) => b.stuck) ? 'CLICK OR SPACE TO LAUNCH' : ''); }
 }
 
 // ---- entrées -------------------------------------------------------------------
@@ -1290,7 +1349,7 @@ addEventListener('pointerdown', (e) => {
 });
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); action(); }
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); document.activeElement?.blur?.(); if (!e.repeat) action(); }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyN') changeLevel(1);
@@ -1447,10 +1506,12 @@ function updatePaddle(dt) {
 
   paddle.position.x = paddleState.x;
   paddle.position.y += (0.25 - paddle.position.y) * (1 - Math.exp(-dt * 18));
-  const tri = effects.tri > 0;
-  paddleTri.visible = tri;
-  paddleBody.visible = paddleCaps[0].visible = paddleCaps[1].visible = cockpit.visible = !tri;
-  const ex = tri ? paddleState.width * 0.28 : paddleState.width / 2 - 0.95;
+  // Le museau sort (ou rentre) d'un cran tous les 70 ms
+  paddleState.noseT -= dt;
+  const noseGoal = effects.tri > 0 ? NOSE_STEPS.length : 0;
+  if (paddleState.noseT <= 0 && paddleState.nose !== noseGoal) { paddleState.nose += Math.sign(noseGoal - paddleState.nose); paddleState.noseT = 0.07; }
+  nose.forEach((m, i) => { m.visible = i < paddleState.nose; m.scale.x = NOSE_STEPS[i] * (paddleState.width - 1); });
+  const ex = paddleState.width / 2 - 0.95;
   engines[0].position.set(-ex, 0, 0.6); engines[1].position.set(ex, 0, 0.6);
   // Flammes des réacteurs
   paddleState.flame -= dt;
@@ -1461,7 +1522,6 @@ function updatePaddle(dt) {
       spawnParticle(tmpV, tmpV2.set(0, 0, rand(7, 11)), Math.random() < 0.5 ? C.yellow : C.orange, rand(0.16, 0.3), 0.22, 0);
     }
   }
-  paddleTri.scale.set(paddleState.width, 1, TRI_DEPTH + 0.7);
   paddleBody.scale.x = paddleState.width - 0.5;
   paddleCaps[0].position.x = -paddleState.width / 2 + 0.25;
   paddleCaps[1].position.x = paddleState.width / 2 - 0.25;
@@ -1523,6 +1583,7 @@ function frame() {
   state.starScroll += raw * state.starSpeed;
   starMat.uniforms.scroll.value = state.starScroll;
   updateWalls(raw);
+  updateLasers2(raw);
   composer.render();
 }
 
@@ -1532,7 +1593,7 @@ document.body.classList.add('menu');
 loadLevel(0);
 cam.elevTarget = cam.elev = 22;
 refreshHud();
-message('VOXEL<br><em>BREAKER</em><small>8-BIT INVASION · 3D WORLD</small>', 'PRESS START', 'MOUSE · TOUCH · ARROWS<br>SPACE LAUNCH · P PAUSE · M SOUND<br>N / B CHANGE STAGE', false);
+message('VOXEL<br><em>BREAKER</em><small>8-BIT INVASION · 3D WORLD</small>', 'PRESS START', 'CLICK · SPACE · ENTER<br>MOUSE · TOUCH · ARROWS<br>P PAUSE · M SOUND · N / B CHANGE STAGE', false);
 frame();
 
 if (import.meta.env.DEV) {
