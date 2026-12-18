@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 // Third-party notices kept in the single-file build, where the bundler strips the original headers.
 const NOTICE = `<!--
   404 Breaker · https://github.com/jaysalvat/404-breaker
-  (c) Jay Salvat · https://jaysalvat.com
+  (c) 2026 Jay Salvat · https://jaysalvat.com · MIT License
 
   Bundles three.js (c) three.js authors, MIT License · https://threejs.org
   Font "Press Start 2P" (c) CodeMan38, SIL Open Font License 1.1

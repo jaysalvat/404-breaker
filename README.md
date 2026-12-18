@@ -61,4 +61,7 @@ Code comments are in French.
 - Font [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38, SIL Open Font License 1.1
 - Colours from the [Sweetie 16](https://lospec.com/palette-list/sweetie-16) palette by GrafxKid
 
-Made by [Jay Salvat](https://jaysalvat.com).
+## License
+
+[MIT](LICENSE) © [Jay Salvat](https://jaysalvat.com). Keep the copyright notice when you reuse the code; the
+single-file build carries it in its header.

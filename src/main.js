@@ -1,7 +1,7 @@
 /*!
  * 404 Breaker · a brick breaker lost in space, made for 404 pages
  * https://github.com/jaysalvat/404-breaker
- * (c) Jay Salvat · https://jaysalvat.com
+ * (c) 2026 Jay Salvat · https://jaysalvat.com · MIT License
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';

@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "author": "Jay Salvat (https://jaysalvat.com)",
+  "license": "MIT",
   "homepage": "https://github.com/jaysalvat/404-breaker",
   "repository": {
     "type": "git",
